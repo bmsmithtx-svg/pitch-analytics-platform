@@ -3,7 +3,7 @@
 A professional MLB pitching analytics and scouting web application built with
 Python 3.12, Streamlit, pandas, NumPy, pybaseball, and Plotly.
 
-## Current milestone: 3.3 — OBU data preparation
+## Project overview
 
 The dashboard preserves the Statcast pipeline and Milestone 1.3 arsenal summary,
 and adds movement, plate locations, reference strike zones and local pitch-type
@@ -880,3 +880,21 @@ sources to check that old results/downloads disappear, then verify MLB name
 search, manual-ID fallback, date validation and an authorized Statcast request.
 Check all four tabs at desktop and mobile widths and confirm logout removes
 access. Live MLB downloads are deliberately excluded from automated tests.
+
+## Milestone 4.1 — MLB comparison data foundation
+
+The comparison backend normalizes supplied Statcast pitches and reads the
+existing cleaned OBU dataset. It groups observations by pitcher and individual
+pitch type and reports an arithmetic mean, valid measurement count, and
+availability for each metric alongside the total pitch count.
+
+Seven independently configurable metrics start enabled. Release height,
+induced vertical break, and horizontal break are the priority measurements.
+The current OBU export has six candidate fields whose comparison definitions
+still need verification, and it lacks extension. The existing OBU analysis
+continues to display its source measurements under its own definitions.
+
+See [comparison APIs, measurement definitions, and data requirements](COMPARISON_DATA.md).
+Milestone 4.1 takes MLB pitch rows supplied by the caller. The league-wide
+reference dataset, similarity scoring, recommendations, sliders, and comparison
+visualizations are future work.
