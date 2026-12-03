@@ -1,34 +1,33 @@
 # Pitch Analytics Platform
 
-A professional MLB pitching analytics and scouting web application built with
-Python 3.12, Streamlit, pandas, NumPy, pybaseball, and Plotly.
+A pitching analytics and scouting web application for MLB Statcast and Oklahoma
+Baptist University (OBU), built with Python 3.12, Streamlit, pandas, NumPy,
+pybaseball, and Plotly.
 
-## Current milestone: 3.3 — OBU data preparation
+## Current milestone — 3.4 OBU pitcher integration
 
-The dashboard preserves the Statcast pipeline and Milestone 1.3 arsenal summary,
-and adds movement, plate locations, reference strike zones and local pitch-type
-filtering. Milestone 1.5 adds the interactive pitch usage chart. Performance
-metrics beyond descriptive swing/miss indicators remain future work.
-No player records or measurements are fabricated.
+Signed-in users can analyze local observations for nine OBU pitchers and export
+HTML scouting reports. See [OBU usage, metrics, and data limitations](#milestone-34--obu-pitcher-integration).
 
 ## Navigation and analysis workflow
 
-Use the shared sidebar to select a pitcher and analysis dates, then choose
-**Generate analysis**. The active name (when available), MLB ID and inclusive
-dates appear above four native Streamlit tabs:
+Choose **MLB (Statcast)** or **OBU (Oklahoma Baptist University)** in the sidebar.
+Select a pitcher, set the analysis dates for MLB, and choose **Generate analysis**.
+Both sources use the same four tabs:
 
-1. **Pitcher Analysis**: workflow guidance, record count and an
-   expandable preview of the first 100 rows.
+1. **Pitcher Analysis**: workflow guidance and observation counts, with a data
+   preview for MLB or a measurement coverage table for OBU.
 2. **Pitch Arsenal**: the per-type metric table and unclassified pitch count.
-3. **Visualizations**: movement, locations, pitch-type filtering and pitch usage.
+3. **Visualizations**: pitch usage for both sources, plus MLB movement and
+   locations or OBU velocity, spin and break.
 4. **Scouting Report**: choose **Generate scouting report**, review the preview
    with observations, sample/data-quality notes and methodology, then choose
    **Download scouting report (HTML)**.
 
-Navigation preserves the pitcher, loaded rows, chart filter, report timestamp
-and selected tab without another MLB lookup or Statcast request. Presentations
-use the same loaded dataset. The movement/location filter does not change usage,
-arsenal metrics or reports. The sidebar remains accessible from every tab;
+Navigation preserves the pitcher, loaded rows, report timestamp and selected
+tab without another MLB lookup or Statcast request. The MLB movement/location
+filter also persists across tabs and only applies to those charts. The sidebar
+remains accessible from every tab;
 on narrow screens Streamlit collapses it behind its sidebar toggle, and the
 native tab strip can scroll horizontally. Charts use available container width.
 Authentication uses native Streamlit controls and Argon2id; analytics
@@ -792,16 +791,15 @@ The offline preparation pipeline is implemented separately from the application.
 Run `python scripts/prepare_obu_data.py --source /path/to/original.csv` to create
 local `data/obu_pitching_cleaned.csv` and its `.validation.json` report. Optional
 PDF checks use `--pdf-dir /path/to/reports` after installing
-`requirements-obu-pdf.txt`. No live retrieval occurs. The application continues
-to use its existing MLB workflow; Milestone 3.4 controls and analytics are deferred.
+`requirements-obu-pdf.txt`. Preparation uses local files. The application uses
+the resulting CSV for the OBU workflow described below.
 
 See [OBU schema, source inventory, regeneration and limitations](data/README.md).
 Actual inputs were found and processed locally. The user confirmed school/data-owner
 authorization to publish this supplied dataset and validation report. Raw inputs
 remain separate; future school records require an independent publication review.
-Source dates, units/coordinate conventions and CSV/PDF sample discrepancies need
-review before integration. No source measurements are inferred or fabricated,
-and no Statcast compatibility is assumed from similar column names.
+Pitch dates are unavailable. Spin and break units and coordinate conventions
+are unverified, and the validation report records CSV/PDF sample discrepancies.
 
 ## Milestone 3.4 — OBU pitcher integration
 
@@ -833,8 +831,9 @@ valid observations. Every metric has a valid sample count, and overall coverage
 includes unclassified observations. Usage excludes the 4 unclassified rows from
 its denominator, matching the existing PAP methodology. Unclassified rows retain
 their available measurements in coverage and measurement charts. Missing values
-are unavailable, never zero; means use only available values. Empty or malformed
-files fail closed with a message, without substituting a different dataset.
+are unavailable, never zero; means use only available values. Empty fields in
+complete CSV rows represent missing values. Malformed rows and invalid numeric
+fields stop analysis and display a dataset error.
 
 OBU velocity, spin and paired horizontal/induced vertical break charts reuse the
 existing Plotly styles and full-arsenal color assignment. Chart axes explicitly

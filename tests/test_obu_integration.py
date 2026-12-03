@@ -55,6 +55,35 @@ def test_invalid_dataset_fails_closed(tmp_path, content):
         load_obu_dataset(path)
 
 
+@pytest.mark.parametrize('malform', [
+    pytest.param(lambda row: b'unexpected,' + row, id='extra-leading-field'),
+    pytest.param(lambda row: row + b',unexpected', id='extra-trailing-field'),
+    pytest.param(lambda row: row.rsplit(b',', 1)[0], id='omitted-trailing-field'),
+    pytest.param(lambda row: row.replace(b'"Standlee, Teagon"', b'"Standlee, Teagon"x', 1),
+                 id='malformed-quote'),
+    pytest.param(lambda row: row.replace(b',85.16,', b',NA,', 1), id='literal-na'),
+    pytest.param(lambda row: row.replace(b',85.16,', b',NaN,', 1), id='literal-nan'),
+])
+def test_malformed_csv_record_fails_closed(tmp_path, malform):
+    header, record, _ = DATA_PATH.read_bytes().split(b'\n', 2)
+    malformed = malform(record)
+    assert malformed != record
+    path = tmp_path / 'malformed.csv'
+    path.write_bytes(b'\n'.join((header, malformed, b'')))
+    with pytest.raises(OBUDataError, match='malformed'):
+        load_obu_dataset(path)
+
+
+def test_csv_distinguishes_literal_source_text_from_empty_cells(tmp_path):
+    header, record, _ = DATA_PATH.read_bytes().split(b'\n', 2)
+    record = record.replace(b',StrikeCalled,', b',NA,', 1)
+    path = tmp_path / 'source-text.csv'
+    path.write_bytes(b'\n'.join((header, record, b'')))
+    data, _ = load_obu_dataset(path)
+    assert data.pitch_call_source.iloc[0] == 'NA'
+    assert pd.isna(data.play_result_source.iloc[0])
+
+
 def test_missing_file_and_cache_freshness(tmp_path):
     path = tmp_path / 'local.csv'
     with pytest.raises(OBUDataError, match='unavailable'):

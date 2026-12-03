@@ -1,9 +1,11 @@
 """Local OBU adapter: no MLB retrieval, coordinate conversion or inferred outcomes."""
+import csv
 from dataclasses import dataclass
 from datetime import datetime
 from hashlib import sha256
 from html import escape
 from io import StringIO
+from math import isfinite
 from pathlib import Path
 import re
 
@@ -46,22 +48,29 @@ MEASUREMENTS = {
 def _parse_dataset(content: bytes) -> pd.DataFrame:
     """Cache by exact file contents so changed/missing files never reuse stale data.
 
-    Read text first and use Python float parsing to round-trip original numeric
-    representations. Reuse the complete milestone 3.3 schema/provenance validator.
-    Reject invalid cells instead of silently coercing or dropping observations.
+    Require the exact header and a full set of fields in every record. Only empty
+    cells mean unavailable. Python float parsing preserves numeric values before
+    the milestone 3.3 schema and provenance checks.
     """
     try:
-        data = pd.read_csv(StringIO(content.decode('utf-8')), dtype='string')
-        if tuple(data.columns) != COLUMNS or data.empty:
-            raise OBUDataError('OBU dataset is empty or has an invalid schema.')
+        reader = csv.reader(StringIO(content.decode('utf-8'), newline=''), strict=True)
+        if tuple(next(reader, [])) != COLUMNS:
+            raise OBUDataError('OBU dataset has an invalid header.')
+        records = list(reader)
+        if not records or any(len(record) != len(COLUMNS) for record in records):
+            raise OBUDataError('OBU dataset is empty or contains incomplete or extra fields.')
+        data = pd.DataFrame(records, columns=COLUMNS, dtype='string').replace('', pd.NA)
         for column in (*NUMERIC_FIELDS.values(), 'source_record', 'duplicate_of_record'):
-            data[column] = data[column].map(lambda v: float(v) if pd.notna(v) else float('nan'))
+            values = data[column].dropna().map(float).astype(float)
+            if not values.map(isfinite).all():
+                raise OBUDataError('OBU dataset contains a nonfinite numeric cell.')
+            data[column] = values
         # The provenance identifier uses integer source record formatting.
         data['source_record'] = data.source_record.astype('Int64')
         data['duplicate_of_record'] = data.duplicate_of_record.astype('Int64')
         validate_dataset(data)
         return data
-    except (ValueError, TypeError, UnicodeError, OverflowError) as exc:
+    except (csv.Error, ValueError, TypeError, OverflowError) as exc:
         raise OBUDataError('OBU dataset is malformed or fails schema/provenance validation.') from exc
 
 
